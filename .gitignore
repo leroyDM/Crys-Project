@@ -1,0 +1,11 @@
+# Local working copies and job descriptions
+/output/
+/inbox/*
+!/inbox/.gitkeep
+.DS_Store
+Thumbs.db
+~$*
+node_modules/
+.env*
+*.log
+*.tmp

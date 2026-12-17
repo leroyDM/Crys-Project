@@ -1,0 +1,49 @@
+name: Shortlist tests
+
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: Crys Project
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Test from a clean directory
+        run: node "Crys Project/smoke.cjs"
+      - name: Check macOS launchers and isolated runtime setup
+        if: runner.os == 'macOS'
+        run: |
+          node "Crys Project/mac-test.cjs"
+          bash "Crys Project/Run.command" --ci
+          bash "Crys Project/Refresh.command" --ci
+          cmp "Crys Project/output/Tech_Job_Shortlist.xlsx" "Crys Project/example/Tech_Job_Shortlist.xlsx"
+      - name: Simulate missing and outdated Node on Windows
+        if: runner.os == 'Windows'
+        run: node "Crys Project/windows-test.cjs"
+      - name: Test Windows launchers and repeat runs
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "Crys Project\Run.cmd" --ci
+          if errorlevel 1 exit /b 1
+          call "Crys Project\Setup.cmd" --ci
+          if errorlevel 1 exit /b 1
+          call "Crys Project\Find-Jobs.cmd" --ci
+          if errorlevel 1 exit /b 1
+          call "Crys Project\Refresh.cmd" --ci
+          if errorlevel 1 exit /b 1
+          call "Crys Project\Run.cmd" --ci
+          if errorlevel 1 exit /b 1
+          fc.exe /b "Crys Project\output\Tech_Job_Shortlist.xlsx" "Crys Project\example\Tech_Job_Shortlist.xlsx"
